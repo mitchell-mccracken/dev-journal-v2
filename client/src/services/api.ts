@@ -168,6 +168,8 @@ export interface GenericChemicalInput {
 }
 
 // OneShotChemicalBatch types
+export type BatchResult = 'good' | 'ok' | 'bad';
+
 export interface OneShotChemicalBatch {
   _id: string;
   developer: GenericChemical;
@@ -176,6 +178,7 @@ export interface OneShotChemicalBatch {
   filmRolls?: FilmRoll[];
   developedAt?: string;
   notes?: string;
+  result?: BatchResult | null;
   user: string;
   createdAt: string;
   updatedAt: string;
@@ -188,6 +191,8 @@ export interface OneShotChemicalBatchInput {
   filmRolls?: string[];
   developedAt?: string;
   notes?: string;
+  /** null clears the rating */
+  result?: BatchResult | null;
 }
 
 export const authApi = {
