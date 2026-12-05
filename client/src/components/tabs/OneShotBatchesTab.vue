@@ -58,11 +58,43 @@
             <span v-if="batch.stopBath.ratio" class="text-grey">({{ batch.stopBath.ratio }})</span>
           </div>
           <div v-if="batch.filmRolls && batch.filmRolls.length > 0" class="mb-2">
-            <strong>Film Rolls:</strong>
-            <div v-for="roll in batch.filmRolls" :key="roll._id" class="ml-2 text-grey">
-              • {{ roll.filmStock.make }} {{ roll.filmStock.name }}
-              <span v-if="roll.camera"> - {{ roll.camera.make }} {{ roll.camera.name }}</span>
+            <div class="d-flex align-center justify-space-between">
+              <strong>Film Rolls:</strong>
+              <v-btn
+                v-if="batch.filmRolls.length > 1"
+                size="x-small"
+                variant="text"
+                color="primary"
+                @click="openRollDetails(batch.filmRolls)"
+              >
+                View all
+              </v-btn>
             </div>
+            <v-list density="compact" class="py-0" bg-color="transparent">
+              <v-list-item
+                v-for="roll in batch.filmRolls"
+                :key="roll._id"
+                class="px-2"
+                rounded
+                append-icon="mdi-chevron-right"
+                @click="openRollDetails([roll])"
+              >
+                <v-list-item-title class="text-body-2">
+                  {{ roll.filmStock.make }} {{ roll.filmStock.name }}
+                </v-list-item-title>
+                <v-list-item-subtitle v-if="roll.camera">
+                  {{ roll.camera.make }} {{ roll.camera.name }}
+                </v-list-item-subtitle>
+                <div
+                  v-if="roll.notes"
+                  class="text-body-2 text-medium-emphasis mt-1 d-flex align-start"
+                  style="white-space: pre-wrap"
+                >
+                  <v-icon size="x-small" class="mr-1 mt-1">mdi-note-text-outline</v-icon>
+                  <span>{{ roll.notes }}</span>
+                </div>
+              </v-list-item>
+            </v-list>
           </div>
           <div v-if="batch.notes" class="text-grey">
             {{ batch.notes }}
@@ -103,9 +135,16 @@
             <span v-else>—</span>
           </td>
           <td>
-            <span v-if="batch.filmRolls && batch.filmRolls.length > 0">
+            <v-btn
+              v-if="batch.filmRolls && batch.filmRolls.length > 0"
+              size="small"
+              variant="text"
+              color="primary"
+              class="px-1"
+              @click="openRollDetails(batch.filmRolls)"
+            >
               {{ batch.filmRolls.length }} roll{{ batch.filmRolls.length > 1 ? 's' : '' }}
-            </span>
+            </v-btn>
             <span v-else>—</span>
           </td>
           <td>{{ batch.notes || '—' }}</td>
@@ -230,6 +269,9 @@
       @save="saveFilmRoll"
     />
 
+    <!-- Film Roll Details -->
+    <FilmRollDetailsDialog v-model="rollDetailsDialog" :rolls="rollDetails" />
+
     <!-- Snackbar -->
     <v-snackbar v-model="snackbar" :color="snackbarColor">
       {{ snackbarText }}
@@ -254,6 +296,7 @@ import {
   type Camera,
 } from '@/services/api';
 import FilmRollDialog from '@/components/dialogs/FilmRollDialog.vue';
+import FilmRollDetailsDialog from '@/components/dialogs/FilmRollDetailsDialog.vue';
 
 const display = useDisplay();
 const mobile = computed(() => display.smAndDown.value);
@@ -275,6 +318,13 @@ const formRef = ref<any>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const savingFilmRoll = ref(false);
+const rollDetailsDialog = ref(false);
+const rollDetails = ref<FilmRoll[]>([]);
+
+const openRollDetails = (rolls: FilmRoll[]) => {
+  rollDetails.value = rolls;
+  rollDetailsDialog.value = true;
+};
 
 const form = ref<OneShotChemicalBatchInput>({
   developer: '',
