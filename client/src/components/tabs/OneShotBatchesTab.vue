@@ -150,6 +150,15 @@
               >
                 <v-list-item-title class="text-body-2">
                   {{ roll.filmStock.make }} {{ roll.filmStock.name }}
+                  <v-chip
+                    v-if="roll.shotAtIso"
+                    size="x-small"
+                    color="primary"
+                    variant="tonal"
+                    class="ml-1"
+                  >
+                    @ {{ roll.shotAtIso }}
+                  </v-chip>
                 </v-list-item-title>
                 <v-list-item-subtitle v-if="roll.camera">
                   {{ roll.camera.make }} {{ roll.camera.name }}
@@ -551,7 +560,7 @@ const clearFilters = () => {
 
 const filmRollOptions = computed(() =>
   filmRolls.value.map(roll => ({
-    label: `${roll.filmStock.make} ${roll.filmStock.name}${roll.camera ? ` - ${roll.camera.make} ${roll.camera.name}` : ''}`,
+    label: `${roll.filmStock.make} ${roll.filmStock.name}${roll.shotAtIso ? ` @ ${roll.shotAtIso}` : ''}${roll.camera ? ` - ${roll.camera.make} ${roll.camera.name}` : ''}`,
     value: roll._id,
   }))
 );

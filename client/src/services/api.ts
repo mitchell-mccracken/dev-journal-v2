@@ -128,6 +128,7 @@ export interface FilmRoll {
   dateLoaded?: string;
   dateFinished?: string;
   frameCount: number;
+  shotAtIso?: number | null;
   status: string;
   countAsFullRoll: boolean;
   notes?: string;
@@ -142,6 +143,7 @@ export interface FilmRollInput {
   dateLoaded?: string;
   dateFinished?: string;
   frameCount?: number;
+  shotAtIso?: number | null;
   status?: string;
   countAsFullRoll?: boolean;
   notes?: string;

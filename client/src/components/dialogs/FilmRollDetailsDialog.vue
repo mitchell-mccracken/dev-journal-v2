@@ -33,6 +33,11 @@
             </v-sheet>
           </v-card-text>
           <v-list density="compact" bg-color="transparent" class="py-0">
+            <v-list-item prepend-icon="mdi-speedometer" title="Shot at ISO">
+              <template #append>
+                <span class="text-body-2 font-weight-bold">{{ roll.shotAtIso || '—' }}</span>
+              </template>
+            </v-list-item>
             <v-list-item prepend-icon="mdi-camera" title="Camera">
               <template #append>
                 <span class="text-body-2">

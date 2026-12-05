@@ -59,6 +59,7 @@ export const FilmRoll: Schema = {
     dateLoaded: { type: 'date' },
     dateFinished: { type: 'date' },
     frameCount: { type: 'number', default: 36, min: [1, 'Frame count must be at least 1'] },
+    shotAtIso: { type: 'number', min: [1, 'Shot-at ISO must be at least 1'] },
     status: { type: 'string', enum: ['loaded', 'shot', 'developed', 'scanned'], default: 'loaded' },
     notes: { type: 'string', trim: true },
     user: { type: 'objectId', required: true },

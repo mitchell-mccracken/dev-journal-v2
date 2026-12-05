@@ -49,7 +49,7 @@ router.get('/:id', async (c) => {
 // POST /api/film-rolls - Create film roll
 router.post('/', async (c) => {
   try {
-    const { filmStock, camera, chemicalBatch, dateLoaded, dateFinished, frameCount, status, countAsFullRoll, notes } =
+    const { filmStock, camera, chemicalBatch, dateLoaded, dateFinished, frameCount, shotAtIso, status, countAsFullRoll, notes } =
       await readBody(c);
     const filmRoll = await buildInsert(FilmRoll, {
       filmStock,
@@ -58,6 +58,7 @@ router.post('/', async (c) => {
       dateLoaded,
       dateFinished,
       frameCount,
+      shotAtIso,
       status,
       countAsFullRoll,
       notes,
@@ -76,7 +77,7 @@ router.post('/', async (c) => {
 // PUT /api/film-rolls/:id - Update film roll
 router.put('/:id', async (c) => {
   try {
-    const { filmStock, camera, chemicalBatch, dateLoaded, dateFinished, frameCount, status, countAsFullRoll, notes } =
+    const { filmStock, camera, chemicalBatch, dateLoaded, dateFinished, frameCount, shotAtIso, status, countAsFullRoll, notes } =
       await readBody(c);
     const update = await buildUpdate(FilmRoll, {
       filmStock,
@@ -85,6 +86,7 @@ router.put('/:id', async (c) => {
       dateLoaded,
       dateFinished,
       frameCount,
+      shotAtIso,
       status,
       countAsFullRoll,
       notes,

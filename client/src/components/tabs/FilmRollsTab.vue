@@ -201,6 +201,9 @@
             <v-chip size="small" variant="outlined">
               {{ roll.frameCount }} frames
             </v-chip>
+            <v-chip v-if="roll.shotAtIso" size="small" variant="outlined" color="primary">
+              Shot @ ISO {{ roll.shotAtIso }}
+            </v-chip>
           </div>
           <div class="text-caption text-grey">
             Loaded: {{ roll.dateLoaded ? formatDate(roll.dateLoaded) : '—' }}
@@ -217,6 +220,7 @@
           <th>Camera</th>
           <th>Status</th>
           <th>Frames</th>
+          <th>Shot at ISO</th>
           <th>Date Loaded</th>
           <th class="text-right">Actions</th>
         </tr>
@@ -233,6 +237,7 @@
             </v-chip>
           </td>
           <td>{{ roll.frameCount }}</td>
+          <td>{{ roll.shotAtIso || '—' }}</td>
           <td>{{ roll.dateLoaded ? formatDate(roll.dateLoaded) : '—' }}</td>
           <td class="text-right">
             <v-btn icon size="small" variant="text" @click="openEditDialog(roll)">

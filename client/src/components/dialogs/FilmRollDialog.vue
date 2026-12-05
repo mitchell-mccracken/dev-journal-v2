@@ -37,12 +37,30 @@
             />
           </template>
 
-          <v-text-field
-            v-model.number="form.frameCount"
-            label="Frame Count"
-            type="number"
-            class="mb-2"
-          />
+          <div class="d-flex ga-3">
+            <v-text-field
+              v-model.number="form.frameCount"
+              label="Frame Count"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              :rules="[wholeNumberRule]"
+              class="mb-2"
+            />
+            <v-text-field
+              v-model.number="form.shotAtIso"
+              label="Shot at ISO"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              :rules="[wholeNumberRule]"
+              :placeholder="boxIso ? String(boxIso) : undefined"
+              :hint="boxIso ? `Box speed: ${boxIso}` : undefined"
+              persistent-placeholder
+              clearable
+              class="mb-2"
+            />
+          </div>
           <v-select
             v-model="form.status"
             label="Status"
@@ -128,6 +146,7 @@ const form = ref<FilmRollInput>({
   camera: undefined,
   chemicalBatch: undefined,
   frameCount: 36,
+  shotAtIso: null,
   status: 'loaded',
   dateLoaded: undefined,
   dateFinished: undefined,
@@ -154,6 +173,13 @@ const cameraOptions = computed(() =>
   }))
 );
 
+// Inputs are type="text" (so iOS shows the number pad), so check the value here.
+const wholeNumberRule = (v: unknown) =>
+  v === null || v === undefined || v === '' || (Number.isInteger(v) && (v as number) >= 1) ||
+  'Enter a whole number';
+
+const boxIso = computed(() => props.filmStocks.find(s => s._id === form.value.filmStock)?.iso);
+
 const chemicalBatchOptions = computed(() =>
   (props.chemicalBatches || []).map(batch => ({
     label: batch.name,
@@ -171,6 +197,7 @@ watch(() => props.modelValue, (newValue) => {
         camera: props.editingRoll.camera?._id || undefined,
         chemicalBatch: props.editingRoll.chemicalBatch?._id || undefined,
         frameCount: props.editingRoll.frameCount,
+        shotAtIso: props.editingRoll.shotAtIso ?? null,
         status: props.editingRoll.status,
         dateLoaded: props.editingRoll.dateLoaded ? props.editingRoll.dateLoaded.split('T')[0] : undefined,
         dateFinished: props.editingRoll.dateFinished ? props.editingRoll.dateFinished.split('T')[0] : undefined,
@@ -184,6 +211,7 @@ watch(() => props.modelValue, (newValue) => {
         camera: undefined,
         chemicalBatch: undefined,
         frameCount: 36,
+        shotAtIso: null,
         status: 'loaded',
         dateLoaded: undefined,
         dateFinished: undefined,
@@ -202,6 +230,8 @@ const handleSave = async () => {
   const payload: FilmRollInput = {
     filmStock: form.value.filmStock,
     frameCount: form.value.frameCount,
+    // Always sent so clearing the field removes a saved value.
+    shotAtIso: typeof form.value.shotAtIso === 'number' ? form.value.shotAtIso : null,
     status: form.value.status,
     countAsFullRoll: form.value.countAsFullRoll,
   };
