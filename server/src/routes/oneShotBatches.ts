@@ -49,7 +49,7 @@ router.get('/:id', authenticate, async (c) => {
 // POST /api/one-shot-batches - Create a new one-shot batch
 router.post('/', authenticate, async (c) => {
   try {
-    const { developer, fixer, stopBath, developedAt, filmRolls, notes } = await readBody(c);
+    const { developer, fixer, stopBath, developedAt, filmRolls, notes, result } = await readBody(c);
 
     const batch = await buildInsert(OneShotChemicalBatch, {
       developer,
@@ -58,6 +58,7 @@ router.post('/', authenticate, async (c) => {
       developedAt,
       filmRolls,
       notes,
+      result,
       user: c.get('user')._id,
     });
     await (await collection(OneShotChemicalBatch)).insertOne(batch);
@@ -76,7 +77,7 @@ router.post('/', authenticate, async (c) => {
 // PUT /api/one-shot-batches/:id - Update a one-shot batch
 router.put('/:id', authenticate, async (c) => {
   try {
-    const { developer, fixer, stopBath, developedAt, filmRolls, notes } = await readBody(c);
+    const { developer, fixer, stopBath, developedAt, filmRolls, notes, result } = await readBody(c);
 
     const update = await buildUpdate(OneShotChemicalBatch, {
       developer,
@@ -85,6 +86,7 @@ router.put('/:id', authenticate, async (c) => {
       developedAt,
       filmRolls,
       notes,
+      result,
     });
     const _id = idParam(c);
     const batch =

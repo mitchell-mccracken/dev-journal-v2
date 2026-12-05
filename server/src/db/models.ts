@@ -140,6 +140,8 @@ export const OneShotChemicalBatch: Schema = {
     },
     developedAt: { type: 'date' },
     notes: { type: 'string', trim: true },
+    // How the development turned out. Null for batches that predate the field or weren't rated.
+    result: { type: 'string', enum: ['good', 'ok', 'bad'], default: null },
     user: { type: 'objectId', required: true },
     filmRolls: { type: 'objectIdArray' },
   },

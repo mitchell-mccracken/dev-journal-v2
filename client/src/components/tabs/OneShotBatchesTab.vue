@@ -8,6 +8,56 @@
       </v-btn>
     </div>
 
+    <div
+      v-if="!loading && batches.length > 0"
+      class="d-flex ga-3 mb-4"
+      :class="mobile ? 'flex-column' : 'align-center'"
+    >
+      <v-text-field
+        v-model="searchQuery"
+        label="Search"
+        placeholder="Developer, film, notes…"
+        prepend-inner-icon="mdi-magnify"
+        clearable
+        density="compact"
+        variant="outlined"
+        hide-details
+        class="flex-grow-1"
+      />
+      <v-autocomplete
+        v-model="developerFilter"
+        :items="developerOptions"
+        item-title="label"
+        item-value="value"
+        label="Filter by developer"
+        prepend-inner-icon="mdi-filter-variant"
+        multiple
+        chips
+        closable-chips
+        clearable
+        density="compact"
+        variant="outlined"
+        hide-details
+        :style="mobile ? '' : 'max-width: 400px; min-width: 260px'"
+      />
+      <v-select
+        v-model="resultFilter"
+        :items="resultFilterOptions"
+        item-title="label"
+        item-value="value"
+        label="Result"
+        prepend-inner-icon="mdi-check-decagram-outline"
+        multiple
+        chips
+        closable-chips
+        clearable
+        density="compact"
+        variant="outlined"
+        hide-details
+        :style="mobile ? '' : 'max-width: 300px; min-width: 200px'"
+      />
+    </div>
+
     <v-alert v-if="error" type="error" class="mb-4" closable @click:close="error = null">
       {{ error }}
     </v-alert>
@@ -26,13 +76,32 @@
       </v-btn>
     </v-card>
 
+    <v-card v-else-if="filteredBatches.length === 0" class="pa-8 text-center">
+      <v-icon size="48" color="grey">mdi-filter-remove</v-icon>
+      <p class="text-body-1 mt-4">No batches match your search</p>
+      <v-btn variant="text" color="primary" class="mt-2" @click="clearFilters">
+        Clear search &amp; filters
+      </v-btn>
+    </v-card>
+
     <!-- Mobile: Card layout -->
     <div v-else-if="mobile">
-      <v-card v-for="batch in batches" :key="batch._id" class="mb-3">
+      <v-card v-for="batch in filteredBatches" :key="batch._id" class="mb-3">
         <v-card-item>
           <template #title>
             <div class="d-flex align-center justify-space-between">
-              <span>{{ formatDate(batch.developedAt || batch.createdAt) }}</span>
+              <div class="d-flex align-center ga-2">
+                <span>{{ formatDate(batch.developedAt || batch.createdAt) }}</span>
+                <v-chip
+                  v-if="batch.result"
+                  :color="RESULT_META[batch.result].color"
+                  :prepend-icon="RESULT_META[batch.result].icon"
+                  size="x-small"
+                  label
+                >
+                  {{ RESULT_META[batch.result].label }}
+                </v-chip>
+              </div>
               <div>
                 <v-btn icon size="small" variant="text" @click="openDialog(batch)">
                   <v-icon size="small">mdi-pencil</v-icon>
@@ -108,6 +177,7 @@
       <thead>
         <tr>
           <th>Date</th>
+          <th>Result</th>
           <th>Developer</th>
           <th>Fixer</th>
           <th>Stop Bath</th>
@@ -117,8 +187,20 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-for="batch in batches" :key="batch._id">
+        <tr v-for="batch in filteredBatches" :key="batch._id">
           <td>{{ formatDate(batch.developedAt || batch.createdAt) }}</td>
+          <td>
+            <v-chip
+              v-if="batch.result"
+              :color="RESULT_META[batch.result].color"
+              :prepend-icon="RESULT_META[batch.result].icon"
+              size="small"
+              label
+            >
+              {{ RESULT_META[batch.result].label }}
+            </v-chip>
+            <span v-else>—</span>
+          </td>
           <td>
             {{ batch.developer.name }}
             <span v-if="batch.developer.ratio" class="text-grey">({{ batch.developer.ratio }})</span>
@@ -230,6 +312,24 @@
               class="mt-4"
             />
 
+            <v-select
+              v-model="form.result"
+              :items="resultOptions"
+              item-title="label"
+              item-value="value"
+              label="How did it turn out?"
+              clearable
+              @click:clear="form.result = null"
+            >
+              <template #item="{ props, item }">
+                <v-list-item
+                  v-bind="props"
+                  :prepend-icon="RESULT_META[item.value as BatchResult].icon"
+                  :base-color="RESULT_META[item.value as BatchResult].color"
+                />
+              </template>
+            </v-select>
+
             <v-textarea
               v-model="form.notes"
               label="Notes"
@@ -282,6 +382,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useDisplay } from 'vuetify';
+import Fuse from 'fuse.js';
 import {
   oneShotBatchesApi,
   genericChemicalsApi,
@@ -290,6 +391,7 @@ import {
   camerasApi,
   type OneShotChemicalBatch,
   type OneShotChemicalBatchInput,
+  type BatchResult,
   type GenericChemical,
   type FilmRoll,
   type FilmStock,
@@ -333,7 +435,23 @@ const form = ref<OneShotChemicalBatchInput>({
   filmRolls: [],
   developedAt: undefined,
   notes: '',
+  result: null,
 });
+
+const RESULT_META: Record<BatchResult, { label: string; color: string; icon: string }> = {
+  good: { label: 'Good', color: 'success', icon: 'mdi-emoticon-happy-outline' },
+  ok: { label: 'OK', color: 'warning', icon: 'mdi-emoticon-neutral-outline' },
+  bad: { label: 'Bad', color: 'error', icon: 'mdi-emoticon-sad-outline' },
+};
+
+const resultOptions = (Object.keys(RESULT_META) as BatchResult[]).map(value => ({
+  label: RESULT_META[value].label,
+  value,
+}));
+
+// 'unrated' matches batches with no result (all batches from before this field existed)
+const resultFilterOptions = [...resultOptions, { label: 'Not rated', value: 'unrated' }];
+const resultFilter = ref<Array<BatchResult | 'unrated'>>([]);
 
 // Filter chemicals by type for dropdowns
 const developerOptions = computed(() => 
@@ -363,7 +481,75 @@ const stopBathOptions = computed(() =>
     }))
 );
 
-const filmRollOptions = computed(() => 
+const developerFilter = ref<string[]>([]);
+const searchQuery = ref<string | null>('');
+
+// Flattened, searchable view of each batch for Fuse
+const searchIndex = computed(() => {
+  const docs = batches.value.map(batch => {
+    const rolls = (batch.filmRolls || []).filter(r => typeof r !== 'string');
+    return {
+      id: batch._id,
+      developer: typeof batch.developer === 'string'
+        ? ''
+        : [batch.developer?.name, batch.developer?.ratio].filter(Boolean).join(' '),
+      filmStocks: rolls.map(r => {
+        const s = r.filmStock;
+        if (!s || typeof s === 'string') return '';
+        return [s.make, s.name, s.iso, s.format, s.type].filter(Boolean).join(' ');
+      }),
+      batchNotes: batch.notes || '',
+      rollNotes: rolls.map(r => r.notes || ''),
+      result: batch.result ? RESULT_META[batch.result].label : '',
+    };
+  });
+  return new Fuse(docs, {
+    keys: [
+      { name: 'developer', weight: 3 },
+      { name: 'filmStocks', weight: 2 },
+      { name: 'batchNotes', weight: 1 },
+      { name: 'rollNotes', weight: 1 },
+      { name: 'result', weight: 1 },
+    ],
+    threshold: 0.3,
+    ignoreLocation: true, // match anywhere in long notes, not just near the start
+    minMatchCharLength: 2,
+  });
+});
+
+const filteredBatches = computed(() => {
+  let result = batches.value;
+
+  if (developerFilter.value.length > 0) {
+    result = result.filter(batch => {
+      const devId = typeof batch.developer === 'string' ? batch.developer : batch.developer?._id;
+      return !!devId && developerFilter.value.includes(devId);
+    });
+  }
+
+  if (resultFilter.value.length > 0) {
+    result = result.filter(batch =>
+      resultFilter.value.includes(batch.result ?? 'unrated')
+    );
+  }
+
+  const query = searchQuery.value?.trim();
+  if (query) {
+    // Keep original (date) order; search only decides what's shown
+    const matchIds = new Set(searchIndex.value.search(query).map(r => r.item.id));
+    result = result.filter(batch => matchIds.has(batch._id));
+  }
+
+  return result;
+});
+
+const clearFilters = () => {
+  developerFilter.value = [];
+  resultFilter.value = [];
+  searchQuery.value = '';
+};
+
+const filmRollOptions = computed(() =>
   filmRolls.value.map(roll => ({
     label: `${roll.filmStock.make} ${roll.filmStock.name}${roll.camera ? ` - ${roll.camera.make} ${roll.camera.name}` : ''}`,
     value: roll._id,
@@ -439,6 +625,7 @@ const openDialog = (batch?: OneShotChemicalBatch) => {
       filmRolls: batch.filmRolls ? batch.filmRolls.map(roll => typeof roll === 'string' ? roll : roll._id) : [],
       developedAt: batch.developedAt ? batch.developedAt.split('T')[0] : undefined,
       notes: batch.notes || '',
+      result: batch.result ?? null,
     };
   } else {
     editingBatch.value = null;
@@ -449,6 +636,7 @@ const openDialog = (batch?: OneShotChemicalBatch) => {
       filmRolls: [],
       developedAt: undefined,
       notes: '',
+      result: null,
     };
   }
   dialog.value = true;
